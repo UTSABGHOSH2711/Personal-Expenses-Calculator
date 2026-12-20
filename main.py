@@ -1,96 +1,76 @@
-print("=" * 50)
-print("          PERSONAL EXPENSE CALCULATOR")
-print("=" * 50)
-
-budget = float(input("Enter your monthly budget (Rs.): "))
-
+budget = float(input("Enter your monthly budget: "))
 while budget <= 0:
-    print("Budget must be greater than zero. Please try again.")
-    budget = float(input("Enter your monthly budget (Rs.): "))
+    print("Budget must be more than 0.")
+    budget = float(input("Enter your monthly budget: "))
 
 amounts = []
 categories = []
 descriptions = []
 
-choice = "y"
+more = "y"
+while more == "y" or more == "Y":
+    amount = float(input("Enter expense amount: "))
+    while amount <= 0:
+        print("Amount must be more than 0.")
+        amount = float(input("Enter expense amount: "))
 
-while choice == "y" or choice == "Y":
-    print()
-    print("--- Expense", len(amounts) + 1, "---")
-    amount = float(input("Enter expense amount (Rs.): "))
+    category = input("Enter expense category: ")
+    description = input("Enter short description: ")
 
-    if amount <= 0:
-        print("Amount must be greater than zero. This expense is not added.")
+    amounts.append(amount)
+    categories.append(category)
+    descriptions.append(description)
+
+    more = input("Add another expense? (y/n): ")
+
+total = 0
+for value in amounts:
+    total = total + value
+
+remaining = budget - total
+average = total / len(amounts)
+
+highest_amount = amounts[0]
+highest_category = categories[0]
+highest_description = descriptions[0]
+for i in range(len(amounts)):
+    if amounts[i] > highest_amount:
+        highest_amount = amounts[i]
+        highest_category = categories[i]
+        highest_description = descriptions[i]
+
+category_names = []
+category_totals = []
+for i in range(len(amounts)):
+    if categories[i] in category_names:
+        pos = category_names.index(categories[i])
+        category_totals[pos] = category_totals[pos] + amounts[i]
     else:
-        category = input("Enter category (Food, Rent, Travel, etc.): ")
-        description = input("Enter a short description: ")
-
-        category = category.strip().title()
-
-        amounts.append(amount)
-        categories.append(category)
-        descriptions.append(description)
-        print("Expense added successfully.")
-
-    choice = input("Do you want to add another expense? (y/n): ")
+        category_names.append(categories[i])
+        category_totals.append(amounts[i])
 
 print()
-print("=" * 50)
-print("                EXPENSE SUMMARY")
-print("=" * 50)
+print("All Expenses:")
+for i in range(len(amounts)):
+    print(i + 1, "-", descriptions[i], "|", categories[i], "|", round(amounts[i], 2))
 
-if len(amounts) == 0:
-    print("No expenses were entered.")
-    print(f"Monthly Budget    : Rs. {budget:.2f}")
-    print(f"Remaining Budget  : Rs. {budget:.2f}")
+print()
+print("Category-wise Expenses:")
+for i in range(len(category_names)):
+    print(category_names[i], ":", round(category_totals[i], 2))
+
+print()
+print("Final Expense Summary:")
+print("Monthly Budget:", round(budget, 2))
+print("Total Expenditure:", round(total, 2))
+print("Remaining Budget:", round(remaining, 2))
+print("Average Expense:", round(average, 2))
+print("Highest Expense:", round(highest_amount, 2), "-", highest_description, "-", highest_category)
+
+print()
+if total > budget:
+    print("Warning: You have exceeded your budget by", round(total - budget, 2))
+elif total == budget:
+    print("Note: You used your full budget.")
 else:
-    print("All Expenses:")
-    for i in range(len(amounts)):
-        print(f"{i + 1}. {descriptions[i]} | {categories[i]} | Rs. {amounts[i]:.2f}")
-
-    total = 0
-    for amount in amounts:
-        total = total + amount
-
-    remaining = budget - total
-
-    highest_index = 0
-    for i in range(len(amounts)):
-        if amounts[i] > amounts[highest_index]:
-            highest_index = i
-
-    average = total / len(amounts)
-
-    category_names = []
-    category_totals = []
-    for i in range(len(amounts)):
-        if categories[i] in category_names:
-            position = category_names.index(categories[i])
-            category_totals[position] = category_totals[position] + amounts[i]
-        else:
-            category_names.append(categories[i])
-            category_totals.append(amounts[i])
-
-    print()
-    print("Category-wise Expenses:")
-    for i in range(len(category_names)):
-        print(f"{category_names[i]} : Rs. {category_totals[i]:.2f}")
-
-    print()
-    print(f"Monthly Budget    : Rs. {budget:.2f}")
-    print(f"Total Expenditure : Rs. {total:.2f}")
-    print(f"Remaining Budget  : Rs. {remaining:.2f}")
-    print(f"Number of Expenses: {len(amounts)}")
-    print(f"Average Expense   : Rs. {average:.2f}")
-    print(f"Highest Expense   : Rs. {amounts[highest_index]:.2f} ({descriptions[highest_index]})")
-
-    print()
-    if total > budget:
-        print(f"WARNING: You have exceeded your budget by Rs. {total - budget:.2f}!")
-    elif total == budget:
-        print("NOTE: You have used your entire budget.")
-    else:
-        print("Good job! You are within your budget.")
-
-print("=" * 50)
-print("Thank you for using the Personal Expense Calculator!")
+    print("Good job! You are within your budget.")

@@ -1,32 +1,34 @@
 # Algorithm: Personal Expense Calculator
 
 1. Start the program.
-2. Show the program name.
-3. Ask the user for a monthly budget.
-4. If the budget is zero or less, show a message and ask again. Continue until the budget is greater than zero.
-5. Make three empty lists: one for expense amounts, one for categories, and one for descriptions.
-6. Set the answer to `y` so the first expense can be entered.
-7. While the answer is `y` or `Y`, do these steps:
-   1. Show the next expense number.
-   2. Ask for the expense amount.
-   3. If the amount is zero or less, show a message and do not save this expense.
-   4. If the amount is greater than zero, ask for its category and a short description.
-   5. Make the first letter of each category word a capital letter.
-   6. Add the amount, category, and description to their own lists. The matching items in the lists belong to the same expense.
-   7. Ask if the user wants to add another expense.
-8. Show the expense summary title.
-9. If the amount list is empty, say that no expenses were entered. Show the budget and show that the full budget is left. Then go to step 19.
-10. If there is at least one expense, show each expense from the three lists. Do steps 11 to 18 only when there is at least one expense.
-11. Set the total to zero. Go through the amount list and add each amount to the total.
-12. Find the average by dividing the total by the number of expenses.
-13. Find each category total. If a category is already in the category list, add the amount to its total. If it is new, add the category and its amount to the lists for category names and totals.
-14. Find the highest expense. Start with the first amount, then compare it with each amount. Keep the larger amount and its place in the list.
-15. Find the remaining budget by subtracting the total from the budget.
-16. Show each category and its total.
-17. Show the budget, total, remaining budget, number of expenses, average, and highest expense.
-18. Check the budget:
-    1. If the total is more than the budget, show how much the user went over by.
-    2. If the total is the same as the budget, say the full budget was used.
-    3. If the total is less than the budget, say the user is within the budget.
-19. Show a thank-you message.
-20. End the program.
+2. Ask the user to enter the monthly budget.
+3. If the budget is 0 or less, show a message and ask again until the budget is more than 0.
+4. Make three empty lists: `amounts`, `categories`, and `descriptions`.
+5. Set `more` to `"y"` so the loop can start.
+6. Repeat these steps while `more` is `"y"` or `"Y"`:
+   1. Ask the user to enter the expense amount.
+   2. If the amount is 0 or less, show a message and ask again until the amount is more than 0.
+   3. Ask the user to enter the expense category.
+   4. Ask the user to enter a short description.
+   5. Save the amount in `amounts`, the category in `categories`, and the description in `descriptions`.
+   6. Ask the user `Add another expense? (y/n):` and save the answer in `more`.
+7. Set `total` to `0`. Use a `for` loop to add each value in `amounts` to `total`.
+8. Calculate `remaining` budget: `budget - total`.
+9. Calculate `average` expense: `total / len(amounts)`.
+10. Find the highest expense:
+    1. Start with the first expense (`amounts[0]`, `categories[0]`, `descriptions[0]`) as the highest.
+    2. Use a `for` loop to check every expense in `amounts`.
+    3. If an amount is bigger than `highest_amount`, update `highest_amount`, `highest_category`, and `highest_description`.
+11. Calculate category-wise expenses:
+    1. Make two empty lists: `category_names` and `category_totals`.
+    2. Use a `for` loop to check each expense.
+    3. If the category is already in `category_names`, add the amount to its total in `category_totals`.
+    4. If the category is new, add the category to `category_names` and its amount to `category_totals`.
+12. Use a `for` loop to display all entered expenses.
+13. Use a `for` loop to display category-wise expenses.
+14. Display the final expense summary (monthly budget, total expenditure, remaining budget, average expense, and highest expense).
+15. Check the budget conditions:
+    1. If `total > budget`, show a warning with the extra amount spent.
+    2. Else if `total == budget`, show a note that the full budget was used.
+    3. Else, show a message that the user is within the budget.
+16. End the program.
