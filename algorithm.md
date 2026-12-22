@@ -27,19 +27,20 @@ The **Personal Expense Calculator** solves this problem by recording a monthly b
 
 | Input | Type | Validation | Description |
 |---|---|---|---|
-| Monthly budget | `float` | Must be `> 0` (re-prompts until valid) | Planned spending limit for the month. |
-| Expense amount | `float` | Must be `> 0` (re-prompts until valid) | Cost of one expense item. |
-| Expense category | `str` | Any text (case-sensitive) | Group name such as `Food`, `Rent`, `Travel`, or `Books`. |
-| Short description | `str` | Any text | Brief note about the expense (e.g., `Mess bill`). |
-| Continue choice (`more`) | `str` | Loop continues while `"y"` or `"Y"` | Controls whether another expense is entered. |
+| Monthly budget | `float` | Must be numeric and `> 0` (`try / except ValueError / else`) | Planned spending limit for the month. |
+| Expense amount | `float` | Must be numeric and `> 0` (`try / except ValueError / else`) | Cost of one expense item. |
+| Expense category | `str` | Trimmed; defaults to `"General"` if empty (case-sensitive) | Group name such as `Food`, `Rent`, `Travel`, or `Books`. |
+| Short description | `str` | Trimmed; defaults to `"No description"` if empty | Brief note about the expense (e.g., `Mess bill`). |
+| Continue choice (`choice`) | `str` | Validated by `ask_yes_no()` (`"y"` or `"n"`, case-insensitive) | Controls whether expenses are added. |
 
 ### Outputs
 
 | Output | Description |
 |---|---|
-| All Expenses | Numbered list of every expense showing description, category, and amount (rounded to 2 decimals). |
-| Category-wise Expenses | Total amount spent in each unique category (rounded to 2 decimals). |
-| Final Expense Summary | Monthly budget, total expenditure, remaining budget, average expense, and highest expense with its description and category. |
+| Status / Error Messages | Budget acceptance, `ValueError` retry prompts, `ZeroDivisionError` notice, `KeyboardInterrupt` safe exit message, `finally` completion/goodbye messages. |
+| All Expenses | Numbered list of every expense (or `"No expenses were recorded."` if `0` expenses). |
+| Category-wise Expenses | Total spent in each unique category (or `"No categories to display."` if empty). |
+| Final Expense Summary | Monthly budget, total expenditure, remaining budget, average expense (`0.0` if `0` expenses), and highest expense (`"None"` if `0` expenses). |
 | Budget Status Message | Warning if `total > budget`, note if `total == budget`, or positive message if `total < budget`. |
 
 ---
@@ -51,7 +52,7 @@ The program in `main.py` uses simple variables and **parallel lists** (separate 
 | Name | Type | Purpose in `main.py` |
 |---|---|---|
 | `budget` | `float` | Stores the user's monthly budget. |
-| `more` | `str` | Controls the expense-entry `while` loop (`"y"`/`"Y"` continues, anything else stops). |
+| `choice` | `str` | Controls the expense-entry `while` loop (`"y"` continues, `"n"` stops via `ask_yes_no()`). |
 | `amount` | `float` | Temporarily holds the current expense amount during input and validation. |
 | `category` | `str` | Temporarily holds the current expense category during input. |
 | `description` | `str` | Temporarily holds the current expense description during input. |
@@ -67,6 +68,19 @@ The program in `main.py` uses simple variables and **parallel lists** (separate 
 | `category_names` | `list[str]` | Stores each unique category name found in `categories`. |
 | `category_totals` | `list[float]` | Stores the running total for each unique category at the matching index. |
 | `pos` | `int` | Stores the index of an existing category inside `category_names`. |
+| `summary` | `dict` | Stores calculated results returned by `calculate_summary()` for `display_report()`. |
+
+### Modular Functions
+
+| Function | Parameters | Returns | Responsibility |
+|---|---|---|---|
+| `get_monthly_budget()` | None | `float` | Reads and validates positive budget (`try / except ValueError / else`). |
+| `ask_yes_no(prompt)` | `prompt` | `str` | Validates `"y"` or `"n"` input (case-insensitive). |
+| `add_expense(amounts, categories, descriptions)` | 3 lists | None | Validates amount (`try / except ValueError / else`) and appends one expense record. |
+| `get_category_totals(amounts, categories)` | 2 lists | `(list, list)` | Groups expenses into parallel lists `category_names` and `category_totals`. |
+| `calculate_summary(budget, amounts, categories, descriptions)` | `budget`, 3 lists | `dict` | Computes `total`, `remaining`, `average` (`try / except ZeroDivisionError / else / finally`), highest expense, and category totals. |
+| `display_report(budget, amounts, categories, descriptions, summary)` | `budget`, 3 lists, `summary` | None | Prints all expenses, category totals, final summary, and budget status. |
+| `main()` | None | None | Runs the session inside `try / except KeyboardInterrupt / else / finally`. |
 
 > **How parallel lists work:** For any index `i`, the values `amounts[i]`, `categories[i]`, and `descriptions[i]` describe the same expense. Similarly, `category_names[j]` and `category_totals[j]` store one category and its total.
 
@@ -74,80 +88,83 @@ The program in `main.py` uses simple variables and **parallel lists** (separate 
 
 ## 5. Algorithm Steps
 
-1. Start the program.
-2. Ask the user to enter the monthly budget (`budget`).
-3. While `budget <= 0`, print an error message and ask for `budget` again.
-4. Create three empty lists: `amounts`, `categories`, and `descriptions`.
-5. Set `more = "y"` so the expense-entry loop runs at least once.
-6. Repeat while `more == "y"` or `more == "Y"`:
-   1. Ask the user to enter the expense amount (`amount`).
-   2. While `amount <= 0`, print an error message and ask for `amount` again.
-   3. Ask the user to enter the expense category (`category`).
-   4. Ask the user to enter a short description (`description`).
-   5. Append `amount` to `amounts`, `category` to `categories`, and `description` to `descriptions`.
-   6. Ask `Add another expense? (y/n):` and store the answer in `more`.
-7. Set `total = 0`. Use a `for` loop over `amounts` to add every expense amount to `total`.
-8. Calculate `remaining = budget - total`.
-9. Calculate `average = total / len(amounts)`.
-10. Find the highest expense:
-    1. Initialize `highest_amount = amounts[0]`, `highest_category = categories[0]`, and `highest_description = descriptions[0]`.
-    2. Loop through every index `i` from `0` to `len(amounts) - 1`.
-    3. If `amounts[i] > highest_amount`, update `highest_amount`, `highest_category`, and `highest_description`.
-11. Calculate category-wise expenses:
-    1. Create two empty lists: `category_names` and `category_totals`.
-    2. Loop through every index `i` from `0` to `len(amounts) - 1`.
-    3. If `categories[i]` is already in `category_names`, find its position `pos` using `.index()` and add `amounts[i]` to `category_totals[pos]`.
-    4. Else, append `categories[i]` to `category_names` and `amounts[i]` to `category_totals`.
-12. Print all entered expenses using a `for` loop over `range(len(amounts))`.
-13. Print category-wise totals using a `for` loop over `range(len(category_names))`.
-14. Print the final expense summary: monthly budget, total expenditure, remaining budget, average expense, and highest expense (all rounded to 2 decimal places).
-15. Check budget status:
-    1. If `total > budget`, print a warning showing the excess amount `round(total - budget, 2)`.
-    2. Else if `total == budget`, print a note that the full budget was used.
-    3. Else, print a message saying the user is within the budget.
-16. End the program.
+1. Start `main()` inside a `try / except KeyboardInterrupt / else / finally` block.
+2. Print `"Personal Expense Calculator"`.
+3. Call `get_monthly_budget()`:
+   1. Read input and convert to `float` inside `try`.
+   2. If `budget <= 0`, raise `ValueError("Budget must be greater than 0.")`.
+   3. On `ValueError`, print an error message and repeat.
+   4. In `else`, confirm the budget and return it.
+4. Create three empty parallel lists: `amounts`, `categories`, and `descriptions`.
+5. Call `choice = ask_yes_no("Do you want to add an expense? (y/n): ")`.
+6. While `choice == "y"`:
+   1. Call `add_expense(amounts, categories, descriptions)`:
+      1. Read `amount` inside `try` and raise `ValueError` if `amount <= 0`; on `ValueError`, print an error and repeat.
+      2. In `else`, read `category` (default `"General"`), `description` (default `"No description"`), append to the three lists, and print `"Expense added successfully."`.
+   2. Call `choice = ask_yes_no("Add another expense? (y/n): ")`.
+7. Call `calculate_summary(budget, amounts, categories, descriptions)`:
+   1. Set `total = 0.0` and sum all values in `amounts` using a `for` loop.
+   2. Calculate `remaining = budget - total`.
+   3. Inside `try`, calculate `average = total / len(amounts)`.
+   4. On `ZeroDivisionError` (when `0` expenses exist), print a notice and set `average = 0.0`, `highest_amount = 0.0`, `highest_category = "None"`, `highest_description = "None"`.
+   5. In `else` (when `len(amounts) > 0`), scan `amounts` with a `for` loop to find `highest_amount`, `highest_category`, and `highest_description`.
+   6. In `finally`, print `"Summary calculation completed."`.
+   7. Call `get_category_totals(amounts, categories)` to build `category_names` and `category_totals` using parallel lists.
+   8. Return all results as a `summary` dictionary.
+8. Call `display_report(budget, amounts, categories, descriptions, summary)`:
+   1. Print all entered expenses (or `"No expenses were recorded."`).
+   2. Print category-wise totals (or `"No categories to display."`).
+   3. Print the final expense summary (`Highest Expense: None` if empty).
+   4. Compare `total` with `budget` (`if / elif / else`) and print the appropriate warning, note, or positive message.
+9. If `KeyboardInterrupt` occurs at any point, print `"Program interrupted by user (Ctrl+C). Exiting safely..."`.
+10. In `main()`'s `else` block (no interrupt), print `"Session completed successfully."`.
+11. In `main()`'s `finally` block (always executed), print `"Thank you for using Personal Expense Calculator. Goodbye!"`.
+12. End the program.
 
 ---
 
 ## 6. Algorithm Flow
 
 ```text
-Start
+Start (main() try block)
   │
   ▼
-Read monthly budget
+get_monthly_budget() ── ValueError (text or <= 0) ──► Print error & retry
   │
-  ├── budget <= 0 ──► Print error & read again
-  │
-  ▼ (budget > 0)
+  ▼ (valid budget > 0)
 Create empty lists: amounts, categories, descriptions
-Set more = "y"
+choice = ask_yes_no("Do you want to add an expense? (y/n): ")
   │
   ▼
-┌─► While more == "y" or "Y":
-│     Read amount (repeat if amount <= 0)
-│     Read category, description
-│     Append to amounts, categories, descriptions
-│     Ask "Add another expense? (y/n):" -> more
-└─────┘ (if no)
+┌─► While choice == "y":
+│     add_expense():
+│       Read amount ── ValueError (text or <= 0) ──► Print error & retry
+│       Read category (default "General"), description (default "No description")
+│       Append to amounts, categories, descriptions
+│     choice = ask_yes_no("Add another expense? (y/n): ")
+└─────┘ (choice == "n")
   │
   ▼
-Calculate total (for loop over amounts)
-Calculate remaining = budget - total
-Calculate average = total / len(amounts)
-Find highest expense (for loop over amounts)
-Group category totals (for loop + category_names search)
+calculate_summary():
+  Calculate total (for loop) & remaining = budget - total
+  try: average = total / len(amounts)
+    ├── ZeroDivisionError (n == 0) ──► Print notice, average=0.0, highest="None"
+    └── else (n > 0)               ──► Scan amounts for highest expense
+  finally: Print "Summary calculation completed."
+  get_category_totals() (parallel lists)
   │
   ▼
-Print All Expenses (for loop)
-Print Category-wise Expenses (for loop)
-Print Final Expense Summary
+display_report():
+  Print All Expenses (or empty message)
+  Print Category-wise Expenses (or empty message)
+  Print Final Expense Summary
+  Compare total with budget (if / elif / else)
+  │
+  ├── (KeyboardInterrupt at any input) ──► Print safe Ctrl+C exit message
+  └── (else: no interrupt)             ──► Print "Session completed successfully."
   │
   ▼
-Compare total with budget:
-  ├── total > budget  ──► Print Warning (over budget)
-  ├── total == budget ──► Print Note (full budget used)
-  └── total < budget  ──► Print "Within budget" message
+finally: Print "Thank you for using Personal Expense Calculator. Goodbye!"
   │
   ▼
 End
@@ -167,8 +184,8 @@ Computer scientists express time complexity using **Big-O notation**, written as
 
 In our project:
 
-- **`n`** represents the **number of expenses** entered by the user (so `len(amounts) == n`, with `n >= 1`).
-- **`k`** represents the **number of unique categories** entered by the user (with `1 <= k <= n`).
+- **`n`** represents the **number of expenses** entered by the user (so `len(amounts) == n`, with `n >= 0`; when `n = 0`, `calculate_summary()` catches `ZeroDivisionError` in `O(1)` time).
+- **`k`** represents the **number of unique categories** entered by the user (with `0 <= k <= n`).
 
 **How efficiency changes as `n` grows:**
 
@@ -229,7 +246,7 @@ It is important to separate the **summary calculation** from the **complete inte
 |---|---|---|
 | `amounts`, `categories`, `descriptions` | `O(n)` | Each list stores one entry per expense (`3n` list references total). |
 | `category_names`, `category_totals` | `O(k)` (at most `O(n)`) | Each list stores one entry per unique category (`k <= n`). |
-| `budget`, `more`, `amount`, `category`, `description`, `total`, `remaining`, `average`, `highest_amount`, `highest_category`, `highest_description`, `pos`, loop variables | `O(1)` | Fixed number of scalar variables regardless of `n`. |
+| `budget`, `choice`, `amount`, `category`, `description`, `total`, `remaining`, `average`, `highest_amount`, `highest_category`, `highest_description`, `pos`, `summary` dict shell, loop variables | `O(1)` | Fixed number of scalar variables regardless of `n`. |
 
 **Overall Space Complexity:** `O(n) + O(k) + O(1)` = **`O(n)`** (since `k <= n`).
 
@@ -267,8 +284,8 @@ The program stores all entered expenses in memory during the session so it can d
 
 ## 11. Conclusion
 
-The **Personal Expense Calculator** uses a straightforward, beginner-friendly algorithm built on variables, parallel lists, loops, conditions, and basic arithmetic.
+The **Personal Expense Calculator** uses a clean, modular, beginner-friendly algorithm built on functions, parallel lists, loops, conditions, basic arithmetic, and `try / except / else / finally` exception handling (`ValueError`, `ZeroDivisionError`, `KeyboardInterrupt`).
 
-- **How it works:** It collects a validated budget and `n` expenses, stores them in parallel lists, computes spending statistics and category totals, checks the budget, and prints a complete summary.
-- **How efficiently it performs:** Core summary calculations run in **`O(n)`** time, list-based category grouping runs in **`O(n × k)`** time (`O(n)` when `k` is small, `O(n²)` worst case when `k = n`, or **`O(n)` average** if upgraded to a dictionary), and total memory usage is **`O(n)`**.
-- **Why it is suitable:** Single-pass linear processing matches the problem's exact needs without wasting time on sorting or unnecessary complexity, making the program both efficient for everyday use and easy to explain academically.
+- **How it works:** Modular single-responsibility functions collect a validated budget and `n` expenses (`n >= 0`), store them in parallel lists, safely compute spending statistics and category totals, check the budget, and print a complete summary.
+- **How efficiently it performs:** Core summary calculations run in **`O(n)`** time (`O(1)` when `n = 0`), list-based category grouping runs in **`O(n × k)`** time (`O(n)` when `k` is small, `O(n²)` worst case when `k = n`, or **`O(n)` average** if upgraded to a dictionary), and total memory usage is **`O(n)`**.
+- **Why it is suitable:** Single-pass linear processing matches the problem's exact needs without wasting time on sorting or unnecessary complexity, making the program both reliable for interactive use and easy to explain during practical exams and vivas.

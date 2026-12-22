@@ -1,76 +1,77 @@
-budget = float(input("Enter your monthly budget: "))
-while budget <= 0:
-    print("Budget must be more than 0.")
-    budget = float(input("Enter your monthly budget: "))
+def get_monthly_budget():
+    while True:
+        try:
+            budget = float(input("Enter your monthly budget: "))
+            if budget <= 0: raise ValueError("Budget must be greater than 0.")
+        except ValueError as err: print(f"Invalid budget input ({err}). Please enter a positive number.")
+        else:
+            print(f"Monthly budget accepted: {round(budget, 2)}")
+            return budget
 
-amounts = []
-categories = []
-descriptions = []
+def ask_yes_no(prompt):
+    while True:
+        ans = input(prompt).strip().lower()
+        if ans in ("y", "n"): return ans
+        print("Invalid choice. Please enter 'y' for yes or 'n' for no.")
 
-more = "y"
-while more == "y" or more == "Y":
-    amount = float(input("Enter expense amount: "))
-    while amount <= 0:
-        print("Amount must be more than 0.")
-        amount = float(input("Enter expense amount: "))
+def add_expense(amounts, categories, descriptions):
+    while True:
+        try:
+            amount = float(input("Enter expense amount: "))
+            if amount <= 0: raise ValueError("Amount must be greater than 0.")
+        except ValueError as err: print(f"Invalid amount input ({err}). Please enter a positive number.")
+        else:
+            amounts.append(amount)
+            categories.append(input("Enter expense category: ").strip() or "General")
+            descriptions.append(input("Enter short description: ").strip() or "No description")
+            print("Expense added successfully.")
+            return
 
-    category = input("Enter expense category: ")
-    description = input("Enter short description: ")
+def get_category_totals(amounts, categories):
+    names, totals = [], []
+    for i in range(len(amounts)):
+        if categories[i] in names: totals[names.index(categories[i])] += amounts[i]
+        else:
+            names.append(categories[i])
+            totals.append(amounts[i])
+    return names, totals
 
-    amounts.append(amount)
-    categories.append(category)
-    descriptions.append(description)
-
-    more = input("Add another expense? (y/n): ")
-
-total = 0
-for value in amounts:
-    total = total + value
-
-remaining = budget - total
-average = total / len(amounts)
-
-highest_amount = amounts[0]
-highest_category = categories[0]
-highest_description = descriptions[0]
-for i in range(len(amounts)):
-    if amounts[i] > highest_amount:
-        highest_amount = amounts[i]
-        highest_category = categories[i]
-        highest_description = descriptions[i]
-
-category_names = []
-category_totals = []
-for i in range(len(amounts)):
-    if categories[i] in category_names:
-        pos = category_names.index(categories[i])
-        category_totals[pos] = category_totals[pos] + amounts[i]
+def calculate_summary(budget, amounts, categories, descriptions):
+    total = sum(amounts, 0.0)
+    try:
+        avg = total / len(amounts)
+    except ZeroDivisionError:
+        print("\nNo expenses recorded. Average expense set to 0.0 (cannot divide by zero).")
+        avg, highest = 0.0, "None"
     else:
-        category_names.append(categories[i])
-        category_totals.append(amounts[i])
+        hi = amounts.index(max(amounts))
+        highest = f"{round(amounts[hi], 2)} - {descriptions[hi]} - {categories[hi]}"
+    finally: print("Summary calculation completed.")
+    return {"total": total, "remaining": budget - total, "average": avg, "highest": highest, "categories": get_category_totals(amounts, categories)}
 
-print()
-print("All Expenses:")
-for i in range(len(amounts)):
-    print(i + 1, "-", descriptions[i], "|", categories[i], "|", round(amounts[i], 2))
+def display_report(budget, amounts, categories, descriptions, summary):
+    print("\nAll Expenses:")
+    for i in range(len(amounts)): print(i + 1, "-", descriptions[i], "|", categories[i], "|", round(amounts[i], 2))
+    if not amounts: print("No expenses were recorded.")
+    print("\nCategory-wise Expenses:")
+    names, totals = summary["categories"]
+    for i in range(len(names)): print(names[i], ":", round(totals[i], 2))
+    if not names: print("No categories to display.")
+    total = summary["total"]
+    print(f"\nFinal Expense Summary:\nMonthly Budget: {round(budget, 2)}\nNumber of Expenses: {len(amounts)}\nTotal Expenditure: {round(total, 2)}\nRemaining Budget: {round(summary['remaining'], 2)}\nAverage Expense: {round(summary['average'], 2)}\nHighest Expense: {summary['highest']}")
+    if total > budget: print(f"\nWarning: You have exceeded your budget by {round(total - budget, 2)}")
+    elif total == budget: print("\nNote: You used your full budget.")
+    else: print("\nGood job! You are within your budget.")
 
-print()
-print("Category-wise Expenses:")
-for i in range(len(category_names)):
-    print(category_names[i], ":", round(category_totals[i], 2))
+def main():
+    try:
+        print("Personal Expense Calculator")
+        budget, amounts, categories, descriptions = get_monthly_budget(), [], [], []
+        while ask_yes_no("Add another expense? (y/n): " if amounts else "Do you want to add an expense? (y/n): ") == "y":
+            add_expense(amounts, categories, descriptions)
+        display_report(budget, amounts, categories, descriptions, calculate_summary(budget, amounts, categories, descriptions))
+    except KeyboardInterrupt: print("\n\nProgram interrupted by user (Ctrl+C). Exiting safely...")
+    else: print("\nSession completed successfully.")
+    finally: print("Thank you for using Personal Expense Calculator. Goodbye!")
 
-print()
-print("Final Expense Summary:")
-print("Monthly Budget:", round(budget, 2))
-print("Total Expenditure:", round(total, 2))
-print("Remaining Budget:", round(remaining, 2))
-print("Average Expense:", round(average, 2))
-print("Highest Expense:", round(highest_amount, 2), "-", highest_description, "-", highest_category)
-
-print()
-if total > budget:
-    print("Warning: You have exceeded your budget by", round(total - budget, 2))
-elif total == budget:
-    print("Note: You used your full budget.")
-else:
-    print("Good job! You are within your budget.")
+if __name__ == "__main__": main()
